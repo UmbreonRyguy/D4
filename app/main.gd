@@ -28,7 +28,6 @@ var _clock := 0.0
 #instantiate food
 
 
-
 func _ready() -> void:
 	meshes = Stage.load_kit()
 	_build_stage()
@@ -49,7 +48,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	while _clock >= TICK_SECONDS && session.status():
+	while _clock >= TICK_SECONDS and session.status == true:
 		_clock -= TICK_SECONDS
 		session.tick()
 		_draw_dragon()

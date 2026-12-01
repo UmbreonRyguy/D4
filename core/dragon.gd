@@ -8,6 +8,7 @@ var size: Vector2i
 var body: Array[Vector2i] = []  # head first
 var heading := Vector2i.RIGHT
 var _turns: Array[Vector2i] = []  # turns wait here until the next tick (Command)
+var next: Vector2i
 
 
 func _init(grid_size: Vector2i, length := 4) -> void:
@@ -29,14 +30,17 @@ func turn(direction: Vector2i) -> void:
 
 ## Advance one cell, taking the next queued turn first. Wrapping around the grid is a
 ## placeholder: once Session ends the run at solid tiles, the dragon never reaches an edge.
-func _head_plan():
+func plan() -> Vector2i:
 	if not _turns.is_empty():
 		next = _turns[0]
 	else:
 		next = heading
 	return body[0] + next
-func _commit():
+
+
+func commit():
 	if not _turns.is_empty():
-		heading = turns.pop_front()
-	head = body[0]
-	body = [head + heading] + body.first(body.size()-1)
+		heading = _turns.pop_front()
+	var head = body[0]
+	body.push_front(body[0] + heading)
+	body.pop_back()
