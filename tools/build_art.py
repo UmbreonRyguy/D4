@@ -9,8 +9,10 @@ deno task art:lts  uses Blender 4.5 LTS, for Intel Macs, which Blender 5 dropped
 deno task blender  opens art/dragon_kit.blend in the Blender app, to look around
 
 Every piece fills one 1x1 grid cell and is made by a builder function listed in
-PIECES (the dragon) or TILES (the ground). The starter's builders all use voxels(),
-but a builder can make any geometry: swap one out and the game picks it up by name.
+PIECES (the dragon) or TILES (the ground). The dragon is a line of little bugs: each
+is a sphere with two cylindrical wings out of its back, and the big white head wears
+two black cylinder eyes instead. The tiles still use voxels(). A builder can make any
+geometry Blender's Python API can: swap one out and the game picks it up by name.
 
 Conventions the game relies on (Blender coordinates, Z up):
   - A cell spans x and y from -0.5 to 0.5. +Y is the direction of travel.
@@ -52,6 +54,7 @@ VOXELS = 4  # voxels per cell edge
 MATERIALS = []  # every material, in order; a face's material_index points into this list
 PALETTE = {}  # voxel character -> index in MATERIALS; filled in by make_materials()
 CANDY = {} 
+BUG = {}  # bug body/wing materials plus the list of body colors
 
 def reset_scene():
     """Start from an empty file, so nothing from Blender's default scene (cube, camera,
@@ -89,15 +92,43 @@ def srgb(hex_code):
 
 
 def make_materials():
-    """One material per voxel character. Runs after reset_scene(), which would erase them."""
+    """One material per voxel character or bug part. Runs after reset_scene().
+
+    The dragon body is a line of little bugs: a big white bug leads wearing two black
+    eyes, colored bugs follow, and a tiny bug brings up the rear. Each body bug's
+    wings use a tinted, softly glowing version of its own color, which is also the
+    material property we check on the way into Godot. The glTF 2.0 manual lists
+    Emissive among the core channels it exports, and says "If any component of
+    emissiveFactor is > 1.0, KHR_materials_emissive_strength extension will be used"
+    (Exported Materials -> Emissive). Our wing colors top out at 1.0 and the strength
+    of 1.8 pushes them above 1, so the exporter writes both the emissive factor and
+    the strength extension. deno task kit then shows the wings glow against the stage.
+    https://docs.blender.org/manual/en/5.2/addons/import_export/scene_gltf2.html
+    """
     PALETTE.update({
-        "#": pbr_material("Scales", "#dc89e1", metallic=0.2, roughness=0.45),
-        "*": pbr_material("Gold", "#bde0fe", metallic=1.0, roughness=0.3),
-        "e": pbr_material("Eye", "#a2d2ff", emission="#ffa21a", strength=4.0),
-        "o": pbr_material("Ember", "#cdb4db", emission="#ff4a08", strength=3.0),
-        "s": pbr_material("Stone", "#d5bdaf", roughness=0.85),
-        "t": pbr_material("Moss", "#b9fbc0", roughness=0.9),
-        "w": pbr_material("Brick", "#e27396", roughness=0.9),
+        "s": pbr_material("Cream", "#fff4f6", roughness=0.4),
+        "f": pbr_material("Floor", "#b9e6cf", roughness=0.95),
+        "k": pbr_material("Sprinkle", "#f2b8ce", roughness=0.9),
+        "w": pbr_material("Wafer", "#ef8fa8", roughness=0.85),
+        "W": pbr_material("Frosting", "#fde9ef", roughness=0.7),
+    })
+    BUG.update({
+        "white": pbr_material("Bug White", "#fffafd", roughness=0.45),
+        "eye": pbr_material("Bug Eye", "#0b0b12", roughness=0.2),
+        "colors": [
+            pbr_material("Bug Mint", "#4fca92", roughness=0.55),
+            pbr_material("Bug Lavender", "#8f6fe0", roughness=0.55),
+            pbr_material("Bug Pink", "#ff6f9f", roughness=0.55),
+            pbr_material("Bug Peach", "#ffab4f", roughness=0.55),
+            pbr_material("Bug Sky", "#5aa9ef", roughness=0.55),
+        ],
+        "wings": [
+            pbr_material("Bug Mint Wing", "#a9f3cf", emission="#4ff0a8", strength=1.8),
+            pbr_material("Bug Lavender Wing", "#cbb6ff", emission="#b79cff", strength=1.8),
+            pbr_material("Bug Pink Wing", "#ffc0d4", emission="#ff9cbb", strength=1.8),
+            pbr_material("Bug Peach Wing", "#ffe0ad", emission="#ffc77a", strength=1.8),
+            pbr_material("Bug Sky Wing", "#b6dcff", emission="#8cc6ff", strength=1.8),
+        ],
     })
     CANDY.update({ #candy color values
         "stick": pbr_material("Stick", "#f6ecd9", roughness=0.8),
@@ -129,64 +160,77 @@ def voxels(bm, layers, below_ground=0):
                 for face in {f for v in cube["verts"] for f in v.link_faces}:
                     face.material_index = PALETTE[char]
 
+# Bug buildeer, makes spheres for the body, and uses cylinders for the wings
+def sphere(bm, material, radius, center):
+    ret = bmesh.ops.create_uvsphere(
+        bm,
+        u_segments=16,
+        v_segments=10,
+        radius=radius,
+        matrix=Matrix.Translation(center),
+    )
+    for face in {f for v in ret["verts"] for f in v.link_faces}:
+        face.material_index = material
+
+
+def bug(bm, material, wing_material, radius, x, y, wing_depth):
+    center = (x, y, radius + 0.01)  
+    sphere(bm, material, radius, center)
+    for side in (-1, 1):  
+        cylinder(
+            bm,
+            wing_material,
+            radius=radius * 0.30,
+            depth=wing_depth,
+           
+            center=(
+                x + side * radius * 0.85,
+                y - radius * 0.55 - wing_depth / 2,
+                center[2] + radius * 0.45,
+            ),
+            segments=10,
+            axis="Y",
+        )
+
 
 def build_head(bm):
-    voxels(bm, ["""
-        .##.
-        ####
-        ####
-        .##.
-        """, """
-        ....
-        e##e
-        .##.
-        .##.
-        """, """
-        ....
-        ....
-        *..*
-        ....
-        """])
+    center = (0.0, -0.20, 0.34)
+    sphere(bm, BUG["white"], 0.33, center)
+    for side in (-1, 1):
+        cylinder(
+            bm,
+            BUG["eye"],
+            radius=0.09,
+            depth=0.14,
+            center=(side * 0.125, 0.12, center[2] + 0.06),
+            segments=12,
+            axis="Y",
+        )
 
 
 def build_straight(bm):
-    voxels(bm, ["""
-        .##.
-        .##.
-        .##.
-        .##.
-        """, """
-        ....
-        .*..
-        ....
-        .*..
-        """])
+    colors, wings = BUG["colors"], BUG["wings"]
+    for i, y in enumerate((-0.33, 0.0, 0.33)):
+        bug(bm, colors[i], wings[i], radius=0.30, x=0.0, y=y, wing_depth=0.0)
 
 
 def build_turn(bm):
-    voxels(bm, ["""
-        ....
-        .###
-        .###
-        .##.
-        """])
+    colors, wings = BUG["colors"], BUG["wings"]
+    for i, (x, y) in enumerate(((0.0, -0.33), (0.14, -0.12), (0.37, 0.0))):
+        j = (i + 2) % len(colors)
+        bug(bm, colors[j], wings[j], radius=0.30, x=x, y=y, wing_depth=0.0)
 
 
 def build_tail(bm):
-    voxels(bm, ["""
-        .##.
-        .##.
-        ..#.
-        ..o.
-        """])
+    bug(bm, BUG["colors"][4], BUG["wings"][4], radius=0.30, x=0.0, y=0.40, wing_depth=0.0)
 
 
 def build_floor(bm):
     voxels(bm, ["""
-        ssst
-        stss
-        ssss
-        tsss
+        fkfk
+        kfWf
+        fsfk
+        kfkf
         """], below_ground=1)
 
 
@@ -196,7 +240,17 @@ def build_wall(bm):
         wwww
         wwww
         wwww
-        """] * 3)
+        """, """
+        wwww
+        wWww
+        wwWw
+        wwww
+        """, """
+        WWWW
+        WWWW
+        WWWW
+        WWWW
+        """])
 
 
 def cylinder(bm, material, radius, depth, center, segments=16, axis="Z"): #Creates a cylinder shape used for the lolipop candy and stick

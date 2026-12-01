@@ -9,14 +9,20 @@ Creature: Dragon
 Food: Candy
 Feel: Game is simple, pastel and sweet.
 
+-> New Target
+
+A rainbow catarpillar chasing candy
+
+Body will be randomly colred spheres. 
+
 ## Menu choices
 
 Two items from two different groups (see the D4 guide's "The menu" tab).
 
-| Item | Group | Done when (in your words) |
-| --- | --- | --- |
-| _item_ | _group_ | _what you will be able to show_ |
-| _item_ | _group_ | _what you will be able to show_ |
+Speed Slider
+
+Number of Colectibles Onscreen
+
 
 ## Words we use
 
