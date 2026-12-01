@@ -7,8 +7,8 @@ const MAX_QUEUED_TURNS := 2
 var size: Vector2i
 var body: Array[Vector2i] = []  # head first
 var heading := Vector2i.RIGHT
-var _turns: Array[Vector2i] = []  # turns wait here until the next tick (Command)
 var next: Vector2i
+var _turns: Array[Vector2i] = []  # turns wait here until the next tick (Command)
 
 
 func _init(grid_size: Vector2i, length := 4) -> void:

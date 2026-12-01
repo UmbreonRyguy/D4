@@ -4,9 +4,11 @@
 class_name Session
 extends RefCounted
 
+enum State { WAITING, RUNNING, OVER }
+
 const FOOD_SEED := 42  #random value for food placement, changed after each round
 
-var status: bool = true
+var status: State = State.WAITING
 var board: Board
 var dragon: Dragon
 var food := Vector2i.ZERO  #cell that holds food
@@ -21,16 +23,26 @@ func _init(grid_size: Vector2i) -> void:
 	food = _place_food()
 
 
+##start session - set status to RUNNING
+func start() -> void:
+	if status == State.WAITING:
+		status = State.RUNNING
+
+
 ## One step of the rules. TODO for D4: food, growth, and collisions with the dragon's
 ## own body and with solid tiles (board.is_solid). Each needs the dragon and something
 ## else, which is why they go here rather than in Dragon.tick.
 func tick() -> void:
 	var tail: Vector2i = dragon.body.back()
 	var target: Vector2i = dragon.plan()
-	if not status:
+	if status != State.RUNNING:
 		return
 	if board.is_solid(target):
-		status = false
+		status = State.OVER
+		print("session ended")
+		return
+	if target in dragon.body and (target == food or target != dragon.body.back()):
+		status = State.OVER
 		print("session ended")
 		return
 	dragon.commit()

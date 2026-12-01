@@ -42,21 +42,28 @@ func _ready() -> void:
 ## Input arrives as events, so even a tap shorter than one frame is never missed.
 func _unhandled_input(event: InputEvent) -> void:
 	for action in DIRECTIONS:
-		if event.is_action_pressed(action):
+		if not event.is_action_pressed(action):
+			continue
+		if session.status == Session.State.WAITING:
+			session.start()
+		if session.status == Session.State.RUNNING:
 			session.dragon.turn(DIRECTIONS[action])
 
 
 func _process(delta: float) -> void:
-	_clock += delta
-	while _clock >= TICK_SECONDS and session.status == true:
-		_clock -= TICK_SECONDS
-		session.tick()
-		_draw_dragon()
-		#create food and score
-		_draw_food()
-		_draw_score()
-	food.rotate_y(FOOD_SPIN * delta)  # no rule reads the food's facing
-	_follow(delta)
+	if session.status == Session.State.RUNNING:
+		_clock += delta
+		while _clock >= TICK_SECONDS and session.status == Session.State.RUNNING:
+			_clock -= TICK_SECONDS
+			session.tick()
+			_draw_dragon()
+			#create food and score
+			_draw_food()
+			_draw_score()
+		food.rotate_y(FOOD_SPIN * delta)  # no rule reads the food's facing
+		_follow(delta)
+	else:
+		_clock = 0.0
 
 
 #new function to create a score counter for the food being collected.
