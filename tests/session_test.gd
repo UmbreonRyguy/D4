@@ -16,7 +16,8 @@ func test_the_dragon_starts_on_open_floor_inside_a_wall() -> void:
 
 func test_wall_ends_run() -> void:
 	var session := Session.new(Vector2i(10, 10))
-	session.food = Vector2i(1, 1)
+	session.candies.clear()
+	session.candies.append(Vector2i(1, 1))
 	session.start()
 	for i in 3:
 		session.tick()

@@ -3,12 +3,19 @@
 extends Node3D
 
 const GRID := Vector2i(48, 48)  # your call: bigger grids make the dragon feel finer
-const TICK_SECONDS := 0.1
 const CAMERA_OFFSET := Vector3(0, 11, 7.5)  # above and behind the head
 
-#food vars
+# Food vars
 const FOOD_PIECE := "lollipop"  # food name
 const FOOD_SPIN := 1.6  # value in radians for how fast food rotates
+
+# Settings for menu
+const DIFFICULTY_NAMES := ["Easy", "Normal", "Hard"]
+const DIFFICULTY_TICK_SECONDS := [0.17, 0.1, 0.06]
+const DEFAULT_DIFFICULTY := 1
+const MIN_CANDY := 1
+const MAX_CANDY := 12
+const DEFAULT_CANDY := 3
 
 const DIRECTIONS := {
 	"ui_up": Vector2i.UP,
@@ -17,15 +24,16 @@ const DIRECTIONS := {
 	"ui_right": Vector2i.RIGHT,
 }
 
-var session := Session.new(GRID)
+var session := Session.new(GRID, DEFAULT_CANDY)
 var meshes := {}  # kit piece name -> Mesh, shared by everything that shows it (Flyweight)
 var segments: Array[MeshInstance3D] = []
-var food := MeshInstance3D.new()
+var candies: Array[MeshInstance3D] = []
 var score_label := Label.new()
 var camera := Camera3D.new()
+var menu: CanvasLayer
+var candy_label: Label
+var _tick_seconds := DIFFICULTY_TICK_SECONDS[DEFAULT_DIFFICULTY]
 var _clock := 0.0
-
-#instantiate food
 
 
 func _ready() -> void:
@@ -33,37 +41,35 @@ func _ready() -> void:
 	_build_stage()
 	_draw_dragon()
 	_build_hud()
-	add_child(food)
-	food.mesh = meshes[FOOD_PIECE]
-	_draw_food()
+	_build_menu()
+	_draw_candies()
 	_draw_score()
 
 
 ## Input arrives as events, so even a tap shorter than one frame is never missed.
 func _unhandled_input(event: InputEvent) -> void:
+	if session.status != Session.State.RUNNING:
+		return
 	for action in DIRECTIONS:
-		if not event.is_action_pressed(action):
-			continue
-		if session.status == Session.State.WAITING:
-			session.start()
-		if session.status == Session.State.RUNNING:
+		if event.is_action_pressed(action):
 			session.dragon.turn(DIRECTIONS[action])
 
 
 func _process(delta: float) -> void:
-	if session.status == Session.State.RUNNING:
-		_clock += delta
-		while _clock >= TICK_SECONDS and session.status == Session.State.RUNNING:
-			_clock -= TICK_SECONDS
-			session.tick()
-			_draw_dragon()
-			#create food and score
-			_draw_food()
-			_draw_score()
-		food.rotate_y(FOOD_SPIN * delta)  # no rule reads the food's facing
-		_follow(delta)
-	else:
+	if session.status != Session.State.RUNNING:
 		_clock = 0.0
+		return
+	_clock += delta
+	while _clock >= _tick_seconds and session.status == Session.State.RUNNING:
+		_clock -= _tick_seconds
+		session.tick()
+		_draw_dragon()
+		#create food and score
+		_draw_candies()
+		_draw_score()
+	for candy in candies:
+		candy.rotate_y(FOOD_SPIN * delta)  # no rule reads the food's facing
+	_follow(delta)
 
 
 #new function to create a score counter for the food being collected.
@@ -78,11 +84,87 @@ func _build_hud() -> void:
 	add_child(hud)
 
 
+# Menu
+
+
+func _build_menu() -> void:
+	menu = CanvasLayer.new()
+	menu.layer = 10
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(420, 0)
+	center.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	panel.add_child(box)
+
+	var title := Label.new()
+	title.text = "Candy Collector"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	var difficulty_label := Label.new()
+	difficulty_label.text = "Difficulty"
+	box.add_child(difficulty_label)
+
+	var difficulty := OptionButton.new()
+	for difficulty_name in DIFFICULTY_NAMES:
+		difficulty.add_item(difficulty_name)
+	difficulty.select(DEFAULT_DIFFICULTY)
+	difficulty.item_selected.connect(_on_difficulty_selected)
+	box.add_child(difficulty)
+
+	candy_label = Label.new()
+	candy_label.text = "Candy on the map: %d" % DEFAULT_CANDY
+	box.add_child(candy_label)
+
+	var candy_slider := HSlider.new()
+	candy_slider.min_value = MIN_CANDY
+	candy_slider.max_value = MAX_CANDY
+	candy_slider.step = 1
+	candy_slider.value = DEFAULT_CANDY
+	candy_slider.custom_minimum_size = Vector2(0, 28)
+	candy_slider.value_changed.connect(_on_candy_count_changed)
+	box.add_child(candy_slider)
+
+	var start := Button.new()
+	start.text = "Start"
+	start.custom_minimum_size = Vector2(0, 54)
+	start.pressed.connect(_on_start_pressed)
+	box.add_child(start)
+
+	add_child(menu)
+	start.grab_focus()
+
+
+func _on_difficulty_selected(index: int) -> void:
+	_tick_seconds = DIFFICULTY_TICK_SECONDS[index]
+
+
+func _on_candy_count_changed(value: float) -> void:
+	var count := int(value)
+	session.set_candy_count(count)
+	candy_label.text = "Candy on the map: %d" % count
+	_draw_candies()
+
+
+func _on_start_pressed() -> void:
+	menu.visible = false
+	menu.get_viewport().gui_release_focus()
+	session.start()
+
+
 ## Sky, light, and tiles live in app/stage.gd; the camera follows the head.
 func _build_stage() -> void:
 	add_child(Stage.new(session.board.tiles, meshes))
 	add_child(camera)
 	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
+	camera.look_at(camera.position - CAMERA_OFFSET)
 
 
 ## Ease toward the head each frame, so the camera glides while the dragon steps.
@@ -118,5 +200,15 @@ func _draw_score() -> void:  #prints score
 	score_label.text = "Score: %d" % session.score
 
 
-func _draw_food() -> void:  #creates food
-	food.position = _center(session.food)
+func _draw_candies() -> void:  #one mesh per candy on the board
+	var cells := session.candies
+	while candies.size() < cells.size():
+		var new_candy := MeshInstance3D.new()
+		new_candy.mesh = meshes[FOOD_PIECE]
+		add_child(new_candy)
+		candies.append(new_candy)
+	for i in candies.size():
+		var candy := candies[i]
+		candy.visible = i < cells.size()
+		if candy.visible:
+			candy.position = _center(cells[i])

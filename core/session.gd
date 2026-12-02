@@ -7,26 +7,37 @@ extends RefCounted
 enum State { WAITING, RUNNING, OVER }
 
 const FOOD_SEED := 42  #random value for food placement, changed after each round
+const DEFAULT_CANDY_COUNT := 3  # candies on the board at once before the player picks
 
 var status: State = State.WAITING
 var board: Board
 var dragon: Dragon
-var food := Vector2i.ZERO  #cell that holds food
+var candies: Array[Vector2i] = []  #cells that hold candy
+var candy_count := DEFAULT_CANDY_COUNT  # how many candies stay on the board
 var score := 0
 var rng := RandomNumberGenerator.new()
 
 
-func _init(grid_size: Vector2i) -> void:
+func _init(grid_size: Vector2i, candy_count := DEFAULT_CANDY_COUNT) -> void:
 	rng.seed = FOOD_SEED
 	board = Board.bordered(grid_size)
 	dragon = Dragon.new(grid_size)
-	food = _place_food()
+	set_candy_count(candy_count)
 
 
 ##start session - set status to RUNNING
 func start() -> void:
 	if status == State.WAITING:
 		status = State.RUNNING
+
+
+#Candy count adjuster
+func set_candy_count(count: int) -> void:
+	candy_count = maxi(1, count)
+	while candies.size() > candy_count:
+		candies.pop_back()
+	while candies.size() < candy_count:
+		candies.append(_place_candy())
 
 
 ## One step of the rules. TODO for D4: food, growth, and collisions with the dragon's
@@ -41,22 +52,24 @@ func tick() -> void:
 		status = State.OVER
 		print("session ended")
 		return
-	if target in dragon.body and (target == food or target != dragon.body.back()):
+	if target in dragon.body and (target in candies or target != dragon.body.back()):
 		status = State.OVER
 		print("session ended")
 		return
 	dragon.commit()
-	if dragon.body[0] == food:  #grow dragon based on score, place food
+	if dragon.body[0] in candies:  #grow dragon based on score, replace the eaten candy
 		score += 1
 		dragon.body.append(tail)
-		food = _place_food()
+		candies.erase(dragon.body[0])
+		candies.append(_place_candy())
 
 
-func _place_food() -> Vector2i:  #find random free cell to place food
+##find a random free cell that holds neither the dragon nor another candy
+func _place_candy() -> Vector2i:
 	var free: Array[Vector2i] = []
 	for cell: Vector2i in board.tiles:
-		if not board.is_solid(cell) and cell not in dragon.body:
+		if not board.is_solid(cell) and cell not in dragon.body and cell not in candies:
 			free.append(cell)
 	free.sort()
-	assert(not free.is_empty(), "No free cell left for food: the dragon fills the board")
+	assert(not free.is_empty(), "No free cell left for candy: the dragon fills the board")
 	return free[rng.randi_range(0, free.size() - 1)]
