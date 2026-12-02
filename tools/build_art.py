@@ -92,25 +92,12 @@ def srgb(hex_code):
 
 
 def make_materials():
-    """One material per voxel character or bug part. Runs after reset_scene().
-
-    The dragon body is a line of little bugs: a big white bug leads wearing two black
-    eyes, colored bugs follow, and a tiny bug brings up the rear. Each body bug's
-    wings use a tinted, softly glowing version of its own color, which is also the
-    material property we check on the way into Godot. The glTF 2.0 manual lists
-    Emissive among the core channels it exports, and says "If any component of
-    emissiveFactor is > 1.0, KHR_materials_emissive_strength extension will be used"
-    (Exported Materials -> Emissive). Our wing colors top out at 1.0 and the strength
-    of 1.8 pushes them above 1, so the exporter writes both the emissive factor and
-    the strength extension. deno task kit then shows the wings glow against the stage.
-    https://docs.blender.org/manual/en/5.2/addons/import_export/scene_gltf2.html
-    """
     PALETTE.update({
-        "s": pbr_material("Cream", "#fff4f6", roughness=0.4),
-        "f": pbr_material("Floor", "#b9e6cf", roughness=0.95),
-        "k": pbr_material("Sprinkle", "#f2b8ce", roughness=0.9),
-        "w": pbr_material("Wafer", "#ef8fa8", roughness=0.85),
-        "W": pbr_material("Frosting", "#fde9ef", roughness=0.7),
+        "s": pbr_material("Cream", "#978285", roughness=0.4),
+        "f": pbr_material("Floor", "#1a6b41", roughness=0.95),
+        "k": pbr_material("Sprinkle", "#9f5873", roughness=0.9),
+        "w": pbr_material("Wafer", "#a63453", roughness=0.85),
+        "W": pbr_material("Frosting", "#bc8a99", roughness=0.7),
     })
     BUG.update({
         "white": pbr_material("Bug White", "#fffafd", roughness=0.45),
