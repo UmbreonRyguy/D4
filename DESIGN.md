@@ -19,9 +19,11 @@ Body will be randomly colred spheres.
 
 Two items from two different groups (see the D4 guide's "The menu" tab).
 
-Speed Slider
+Art - When Done: Spherical Catarpillar is the player instead of voxel dragon.
 
-Number of Colectibles Onscreen
+Sound - When Done: SFX when food eaten. 
+
+3 sfx ingame, on start, on eat, and on death.
 
 
 ## Words we use

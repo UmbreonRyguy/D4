@@ -4,6 +4,7 @@
     "setup:stubs": "deno run -A scripts/stubs.ts",
     "art": "uv run --script tools/build_art.py",
     "art:lts": "uv run --no-project --python 3.11 --with \"bpy==4.5.*\" python tools/build_art.py",
+    "sfx": "uv run --script tools/build_sfx.py",
     "edit": "deno run -A scripts/godot.ts -- --editor --path .",
     "blender": "deno run -A scripts/blender.ts",
     "dev": "deno task import && deno run -A scripts/godot.ts -- --path .",

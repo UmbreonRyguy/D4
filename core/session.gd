@@ -4,7 +4,12 @@
 class_name Session
 extends RefCounted
 
+signal started
+signal food_eaten
+signal died
+
 enum State { WAITING, RUNNING, OVER }
+
 
 const FOOD_SEED := 42  #random value for food placement, changed after each round
 const DEFAULT_CANDY_COUNT := 3  # candies on the board at once before the player picks
@@ -29,6 +34,7 @@ func _init(grid_size: Vector2i, candy_count := DEFAULT_CANDY_COUNT) -> void:
 func start() -> void:
 	if status == State.WAITING:
 		status = State.RUNNING
+		started.emit()
 
 
 #Candy count adjuster
