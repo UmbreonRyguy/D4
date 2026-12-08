@@ -38,6 +38,9 @@ already here from the starter; keep them accurate as you change things.
 | tick | one step of the rules; the dragon moves one cell | `Session.tick()`, `Dragon.tick()` |
 | tile kind | what a cell is made of, such as `floor` or `wall` | `Board.TILES`, `TILES` in `tools/build_art.py` |
 | piece | one model in the kit: head, straight, turn, tail | `Kit.Piece`, `PIECES` in `tools/build_art.py` |
+| plan | where dragon head will next pass through | `dragon.plan()
+| commit | execute dragon movement | `dragon.commit()` |
+| State | label for whether game is ready to start, running, or over | `status in session.gd` |
 | _word_ | _meaning_ | _where_ |
 
 ## Where things live
