@@ -28,8 +28,7 @@ func turn(direction: Vector2i) -> void:
 	_turns.append(direction)
 
 
-## Advance one cell, taking the next queued turn first. Wrapping around the grid is a
-## placeholder: once Session ends the run at solid tiles, the dragon never reaches an edge.
+## check if turn is queued for dragon, then determine tile dragon head will go through next.
 func plan() -> Vector2i:
 	if not _turns.is_empty():
 		next = _turns[0]

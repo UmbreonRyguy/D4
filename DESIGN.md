@@ -35,7 +35,7 @@ already here from the starter; keep them accurate as you change things.
 | --- | --- | --- |
 | cell | one square of the grid | `Vector2i` |
 | session | one run at the game, from the first tick until it ends; owns the board and the dragon | `Session` in `core/session.gd` |
-| tick | one step of the rules; the dragon moves one cell | `Session.tick()`, `Dragon.tick()` |
+| tick | one step of the rules; the dragon moves one cell | `Session.tick()` |
 | tile kind | what a cell is made of, such as `floor` or `wall` | `Board.TILES`, `TILES` in `tools/build_art.py` |
 | piece | one model in the kit: head, straight, turn, tail | `Kit.Piece`, `PIECES` in `tools/build_art.py` |
 | plan | where dragon head will next pass through | `dragon.plan()
@@ -47,6 +47,11 @@ already here from the starter; keep them accurate as you change things.
 
 _Where do the rules live, where does drawing happen, and how does an event get from
 one to the other in your project?_
+
+`dragon.gd` - body[]: stores dragon position, _turns[]: queue to store inputted turns, plan(): determines dragon head's next position, commit(): changes dragon position according to planned move.
+`session.gd ` - status: State of game; candies, candy_count, set_candy_count(), place_candy(): determines number of and position of candies; session.tick(): checks if head will hit obstacle by calling dragon.plan(), if it will State set to OVER, else move dragon using dragon.commit().
+`main.gd` - menu and settings; camera; sfx; directions; _process(): continues calling ticks while the game State is running; score HUD.
+
 
 ## Adding a tile kind
 
