@@ -50,7 +50,7 @@ one to the other in your project?_
 
 `dragon.gd` - body[]: stores dragon position, _turns[]: queue to store inputted turns, plan(): determines dragon head's next position, commit(): changes dragon position according to planned move.
 `session.gd ` - status: State of game; candies, candy_count, set_candy_count(), place_candy(): determines number of and position of candies; session.tick(): checks if head will hit obstacle by calling dragon.plan(), if it will State set to OVER, else move dragon using dragon.commit().
-`main.gd` - menu and settings; camera; sfx; directions; _process(): continues calling ticks while the game State is running; score HUD.
+`main.gd` - menu and settings; camera; sfx; directions; _process(): continues calling ticks while the game State is running; score HUD; draw all elements such as dragon, candies, board etc.
 
 
 ## Adding a tile kind

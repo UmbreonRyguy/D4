@@ -22,7 +22,7 @@ const SFX := {
 	"eat": "res://sfx/eat.wav",
 	"death": "res://sfx/death.wav",
 }
-const SFX_VOLUME_DB := -3.0 
+const SFX_VOLUME_DB := -3.0
 
 const DIRECTIONS := {
 	"ui_up": Vector2i.UP,
@@ -35,7 +35,7 @@ var session := Session.new(GRID, DEFAULT_CANDY)
 var meshes := {}  # kit piece name -> Mesh, shared by everything that shows it (Flyweight)
 var segments: Array[MeshInstance3D] = []
 var candies: Array[MeshInstance3D] = []
-var sounds := {} 
+var sounds := {}
 var score_label := Label.new()
 var camera := Camera3D.new()
 var menu: CanvasLayer
@@ -53,6 +53,7 @@ func _ready() -> void:
 	_draw_candies()
 	_draw_score()
 	_load_sounds()
+
 
 func _load_sounds() -> void:
 	for effect in SFX:
@@ -76,7 +77,6 @@ func _on_food_eaten() -> void:
 
 func _on_died() -> void:
 	sounds["death"].play()
-
 
 
 ## Input arrives as events, so even a tap shorter than one frame is never missed.

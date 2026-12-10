@@ -10,7 +10,6 @@ signal died
 
 enum State { WAITING, RUNNING, OVER }
 
-
 const FOOD_SEED := 42  #random value for food placement, changed after each round
 const DEFAULT_CANDY_COUNT := 3  # candies on the board at once before the player picks
 
@@ -56,10 +55,12 @@ func tick() -> void:
 		return
 	if board.is_solid(target):
 		status = State.OVER
+		died.emit()
 		print("session ended")
 		return
 	if target in dragon.body and (target in candies or target != dragon.body.back()):
 		status = State.OVER
+		died.emit()
 		print("session ended")
 		return
 	dragon.commit()
@@ -68,6 +69,7 @@ func tick() -> void:
 		dragon.body.append(tail)
 		candies.erase(dragon.body[0])
 		candies.append(_place_candy())
+		food_eaten.emit()
 
 
 ##find a random free cell that holds neither the dragon nor another candy
