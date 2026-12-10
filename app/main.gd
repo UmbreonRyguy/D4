@@ -77,6 +77,9 @@ func _on_food_eaten() -> void:
 
 func _on_died() -> void:
 	sounds["death"].play()
+	_clock = 0.0
+	session.reset()
+	menu.visible = true
 
 
 ## Input arrives as events, so even a tap shorter than one frame is never missed.

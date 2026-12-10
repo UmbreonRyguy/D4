@@ -36,6 +36,15 @@ func start() -> void:
 		started.emit()
 
 
+##reset session - replace dragon, refills candy, set status to WAITING
+func reset() -> void:
+	if status == State.OVER:
+		dragon = Dragon.new(board.size)
+		set_candy_count(candy_count)
+		score = 0
+		status = State.WAITING
+
+
 #Candy count adjuster
 func set_candy_count(count: int) -> void:
 	candy_count = maxi(1, count)
